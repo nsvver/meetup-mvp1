@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>언제 볼까? — 모임 날짜 결정 도우미</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>" />
+<meta property="og:title" content="언제 볼까? — 모임 날짜 결정 도우미" />
+<meta property="og:description" content="카톡 왕복 없이, 링크 하나로 모임 날짜를 빠르게 정해요." />
+<style>
+  :root{
+    --bg:#F3F5FB;
+    --surface:#FFFFFF;
+    --ink:#161221;
+    --ink-soft:#65607A;
+    --accent:#5B4FE9;
+    --accent-soft:#EDEBFF;
+    --coral:#FF6B57;
+    --coral-soft:#FFE7E2;
+    --border:#E4E1F5;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;
+    color:var(--ink);
+  }
+  .app-shell{min-height:100vh;padding:28px 18px 60px;}
+  .app-container{max-width:440px;margin:0 auto;}
+  .brandbar{
+    font-size:13px;font-weight:800;color:var(--ink-soft);margin-bottom:22px;
+    display:flex;align-items:center;gap:6px;letter-spacing:-0.01em;
+  }
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+  .hero h1{font-size:38px;font-weight:800;letter-spacing:-0.03em;margin:0 0 10px;line-height:1.12;}
+  .hero .sub{font-size:15px;color:var(--ink-soft);margin:0 0 30px;line-height:1.55;}
+  .stepline{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+  h2{font-size:25px;font-weight:800;letter-spacing:-0.02em;margin:0 0 6px;}
+  .sub{font-size:14px;color:var(--ink-soft);margin:0 0 22px;}
+  .choice-grid{display:flex;flex-direction:column;gap:12px;}
+  .choice-card{
+    display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+    background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+    padding:20px;text-align:left;cursor:pointer;transition:transform .15s ease,border-color .15s ease;
+    font-family:inherit;width:100%;
+  }
+  .choice-card:hover{border-color:var(--accent);transform:translateY(-2px);}
+  .choice-card:active{transform:translateY(0);}
+  .choice-card.ghost{background:transparent;border-style:dashed;}
+  .choice-icon{font-size:21px;margin-bottom:4px;}
+  .choice-title{font-size:16px;font-weight:700;}
+  .choice-desc{font-size:12.5px;color:var(--ink-soft);}
+  .field-label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:18px 0 8px;}
+  .field-label .optional{font-weight:400;color:var(--ink-soft);}
+  .text-input{
+    width:100%;padding:14px 16px;border-radius:12px;border:1.5px solid var(--border);
+    font-size:15px;font-family:inherit;background:var(--surface);color:var(--ink);
+  }
+  .text-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .code-input{font-size:24px;font-weight:800;letter-spacing:.3em;text-align:center;text-transform:uppercase;}
+  .date-row{display:flex;gap:8px;}
+  .date-row .text-input{flex:1;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);
+    padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;
+  }
+  .chip button{border:none;background:none;color:var(--accent);font-size:15px;cursor:pointer;line-height:1;padding:0;}
+  .empty-hint{font-size:13px;color:var(--ink-soft);}
+  .option-chip{
+    padding:10px 16px;border-radius:999px;border:1.5px solid var(--border);background:var(--surface);
+    font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--ink);
+  }
+  .option-chip.selected{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .btn-primary{
+    background:var(--accent);color:#fff;border:none;border-radius:12px;padding:15px 20px;
+    font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .btn-primary:disabled{opacity:.6;cursor:default;}
+  .btn-secondary{
+    background:var(--surface);color:var(--ink);border:1.5px solid var(--border);border-radius:12px;
+    padding:15px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .btn-text{
+    background:none;border:none;color:var(--ink-soft);font-size:13px;padding:16px 0 0;cursor:pointer;
+    display:block;width:100%;text-align:center;font-family:inherit;
+  }
+  .wide{width:100%;margin-top:22px;}
+  .error-box{
+    background:var(--coral-soft);color:#B4331F;font-size:13px;padding:10px 14px;border-radius:10px;
+    margin-top:14px;font-weight:600;
+  }
+  .code-display{
+    background:var(--ink);color:#fff;font-size:38px;font-weight:800;letter-spacing:.3em;
+    text-align:center;padding:26px 10px;border-radius:var(--radius);margin:20px 0 12px;
+  }
+  .link-display{
+    background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;
+    padding:12px 14px;font-size:13px;color:var(--ink-soft);word-break:break-all;margin-bottom:8px;
+  }
+  .divider{height:1px;background:var(--border);margin:26px 0;}
+  .section-title{font-size:14px;font-weight:800;margin:26px 0 12px;color:var(--ink);}
+  .bar-list{display:flex;flex-direction:column;gap:10px;}
+  .bar-row{display:flex;align-items:center;gap:10px;}
+  .bar-label{width:100px;font-size:13px;font-weight:700;flex-shrink:0;display:flex;align-items:center;gap:6px;}
+  .bar-track{flex:1;height:14px;background:var(--accent-soft);border-radius:999px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .4s ease;}
+  .bar-count{width:46px;text-align:right;font-size:12px;color:var(--ink-soft);font-weight:700;flex-shrink:0;}
+  .stamp-mini{
+    display:inline-block;font-size:10px;font-weight:800;color:var(--coral);border:1.5px solid var(--coral);
+    border-radius:6px;padding:1px 5px;transform:rotate(-6deg);letter-spacing:.02em;flex-shrink:0;
+  }
+  .empty-results{font-size:13px;color:var(--ink-soft);padding:10px 0;}
+  .who-line{font-size:12.5px;color:var(--ink-soft);margin-top:14px;line-height:1.6;}
+  .who-line strong{color:var(--ink);}
+  .loading-hint{font-size:13px;color:var(--ink-soft);padding:20px 0;text-align:center;}
+</style>
+</head>
+<body>
+  <div class="app-shell"><div id="app" class="app-container"></div></div>
+<script>
+  var state = {
+    screen:'home', code:'', name:'', meetup:null, responses:[],
+    selectedDates:[],
+    draftDates:[], draftTitle:'', joinTarget:'respond', codeDraft:'',
+    loading:false, error:'', copySuccess:false
+  };
+  var pollTimer = null;
+
+  function setState(patch){
+    state = Object.assign({}, state, patch);
+    render();
+    if(state.screen==='results'){
+      if(!pollTimer) pollTimer = setInterval(function(){ refreshResults(false); }, 6000);
+    } else if(pollTimer){
+      clearInterval(pollTimer); pollTimer=null;
+    }
+  }
+
+  function escapeHtml(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function formatDate(d){
+    var dt = new Date(d+'T00:00:00');
+    var days=['일','월','화','수','목','금','토'];
+    return (dt.getMonth()+1)+'/'+dt.getDate()+' ('+days[dt.getDay()]+')';
+  }
+
+  function shareLink(code){
+    return location.origin + location.pathname + '?c=' + code;
+  }
+
+  // ---------- API ----------
+  async function api(path, opts){
+    var res = await fetch(path, opts);
+    var json;
+    try { json = await res.json(); } catch(e){ json = {error:'서버 응답을 읽지 못했어요'}; }
+    if(!res.ok) throw new Error(json.error || '요청에 실패했어요');
+    return json;
+  }
+
+  // KPI: 이 브라우저에서 이 모임 링크를 처음 열었을 때만 방문 1회 기록
+  function trackVisitOnce(code){
+    try{
+      var key = 'visited:'+code;
+      if(localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    }catch(e){ /* localStorage 불가 시에도 방문은 기록 */ }
+    fetch('/api/track', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({code:code, event:'visit'})
+    }).catch(function(){});
+  }
+
+  async function loadMeetup(code, target){
+    setState({loading:true, error:''});
+    try{
+      var data = await api('/api/meetup?code='+encodeURIComponent(code));
+      if(target==='results'){
+        setState({loading:false, screen:'results', code:data.code, meetup:data.meetup, responses:data.responses});
+      }else{
+        setState({loading:false, screen:'respond', code:data.code, meetup:data.meetup, responses:data.responses, selectedDates:[], name:''});
+      }
+      return true;
+    }catch(e){
+      setState({loading:false, error:e.message});
+      return false;
+    }
+  }
+
+  async function refreshResults(showLoading){
+    if(showLoading) setState({loading:true});
+    try{
+      var data = await api('/api/meetup?code='+encodeURIComponent(state.code));
+      setState({loading:false, meetup:data.meetup, responses:data.responses});
+    }catch(e){
+      setState({loading:false});
+    }
+  }
+
+  // ---------- navigation ----------
+  function goHome(){
+    history.replaceState(null, '', location.pathname);
+    setState({screen:'home', error:'', loading:false});
+  }
+  function goCreate(){ setState({screen:'create', draftDates:[], draftTitle:'', error:''}); }
+  function goJoin(target){ setState({screen:'joincode', joinTarget:target, codeDraft:'', error:''}); }
+  function goRespondSelf(){ loadMeetup(state.code, 'respond'); }
+  function goResultsSelf(){ loadMeetup(state.code, 'results'); }
+
+  // ---------- create flow ----------
+  function addDraftDate(){
+    var input = document.getElementById('dateInput');
+    var v = input.value;
+    if(!v) return;
+    if(state.draftDates.indexOf(v)!==-1){ setState({error:'이미 추가된 날짜예요'}); return; }
+    if(state.draftDates.length>=6){ setState({error:'최대 6개까지 등록할 수 있어요'}); return; }
+    state.draftDates.push(v);
+    setState({error:''});
+  }
+  function removeDraftDate(i){ state.draftDates.splice(i,1); setState({}); }
+
+  async function submitCreate(){
+    var title = (state.draftTitle||'').trim();
+    if(!title){ setState({error:'모임 이름을 입력해주세요'}); return; }
+    if(state.draftDates.length<2){ setState({error:'날짜를 2개 이상 등록해주세요'}); return; }
+    setState({loading:true, error:''});
+    try{
+      var data = await api('/api/create', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({title:title, dates:state.draftDates})
+      });
+      setState({loading:false, screen:'created', code:data.code,
+        meetup:{title:title, dates:state.draftDates.slice().sort()}, responses:[]});
+    }catch(e){
+      setState({loading:false, error:e.message});
+    }
+  }
+
+  async function copyShareLink(){
+    var text = shareLink(state.code);
+    try{
+      await navigator.clipboard.writeText(text);
+      setState({copySuccess:true});
+    }catch(e){
+      // 클립보드 권한이 없으면 선택 가능한 상태로 안내
+      setState({copySuccess:'fail'});
+    }
+    setTimeout(function(){ setState({copySuccess:false}); }, 1500);
+  }
+
+  // ---------- join / respond flow ----------
+  async function submitJoinCode(){
+    var code = (state.codeDraft||'').trim().toUpperCase();
+    if(!code){ setState({error:'코드를 입력해주세요'}); return; }
+    var ok = await loadMeetup(code, state.joinTarget);
+    if(ok) trackVisitOnce(code);
+  }
+
+  function toggleDate(d){
+    var i = state.selectedDates.indexOf(d);
+    if(i===-1) state.selectedDates.push(d);
+    else state.selectedDates.splice(i,1);
+    setState({});
+  }
+
+  async function submitResponse(){
+    var name = (state.name||'').trim();
+    if(!name){ setState({error:'이름을 입력해주세요'}); return; }
+    if(state.selectedDates.length===0){ setState({error:'가능한 날짜를 1개 이상 선택해주세요'}); return; }
+    setState({loading:true, error:''});
+    try{
+      await api('/api/respond', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({code:state.code, name:name, dates:state.selectedDates})
+      });
+      var data = await api('/api/meetup?code='+encodeURIComponent(state.code));
+      setState({loading:false, screen:'results', meetup:data.meetup, responses:data.responses});
+    }catch(e){
+      setState({loading:false, error:e.message});
+    }
+  }
+
+  // ---------- screens ----------
+  function Home(){
+    return (
+      '<div class="hero">'+
+        '<div class="eyebrow">모임 날짜 결정 도우미</div>'+
+        '<h1>언제 볼까?</h1>'+
+        '<p class="sub">카톡 왕복 없이, 링크 하나로 날짜만 빠르게 정해요.</p>'+
+      '</div>'+
+      '<div class="choice-grid">'+
+        '<button class="choice-card" onclick="goCreate()">'+
+          '<span class="choice-icon">＋</span>'+
+          '<span class="choice-title">새 모임 만들기</span>'+
+          '<span class="choice-desc">날짜 후보를 등록하고 링크를 공유해요</span>'+
+        '</button>'+
+        '<button class="choice-card" onclick="goJoin(\'respond\')">'+
+          '<span class="choice-icon">✓</span>'+
+          '<span class="choice-title">코드로 참여하기</span>'+
+          '<span class="choice-desc">받은 코드를 입력하고 가능한 날짜를 체크해요</span>'+
+        '</button>'+
+        '<button class="choice-card ghost" onclick="goJoin(\'results\')">'+
+          '<span class="choice-icon">📊</span>'+
+          '<span class="choice-title">결과 보기</span>'+
+          '<span class="choice-desc">코드를 입력해 지금까지의 결과를 확인해요</span>'+
+        '</button>'+
+      '</div>'+
+      (state.error ? '<div class="error-box">'+escapeHtml(state.error)+'</div>' : '')
+    );
+  }
+
+  function Create(){
+    var chips = state.draftDates.map(function(d,i){
+      return '<span class="chip">'+formatDate(d)+' <button onclick="removeDraftDate('+i+')" aria-label="삭제">×</button></span>';
+    }).join('');
+    return (
+      '<div class="stepline">STEP 1 · 모임 만들기</div>'+
+      '<h2>모임 정보를 입력해요</h2>'+
+      '<label class="field-label">모임 이름</label>'+
+      '<input id="titleInput" class="text-input" placeholder="예: 종강 회식" maxlength="40" value="'+escapeHtml(state.draftTitle)+'" oninput="state.draftTitle=this.value" />'+
+      '<label class="field-label">후보 날짜 (2~6개)</label>'+
+      '<div class="date-row">'+
+        '<input id="dateInput" type="date" class="text-input" />'+
+        '<button class="btn-secondary" onclick="addDraftDate()">추가</button>'+
+      '</div>'+
+      '<div class="chip-row">'+(chips || '<span class="empty-hint">아직 등록된 날짜가 없어요</span>')+'</div>'+
+      (state.error ? '<div class="error-box">'+escapeHtml(state.error)+'</div>' : '')+
+      '<button class="btn-primary wide" '+(state.loading?'disabled':'')+' onclick="submitCreate()">'+(state.loading?'만드는 중...':'모임 만들기')+'</button>'+
+      '<button class="btn-text" onclick="goHome()">← 처음으로</button>'
+    );
+  }
+
+  function Created(){
+    var link = shareLink(state.code);
+    return (
+      '<div class="stepline">STEP 2 · 링크 공유</div>'+
+      '<h2>모임이 만들어졌어요!</h2>'+
+      '<p class="sub">아래 링크를 단톡방에 공유해주세요. 링크를 열면 바로 날짜를 체크할 수 있어요.</p>'+
+      '<div class="code-display">'+state.code+'</div>'+
+      '<div class="link-display">'+escapeHtml(link)+'</div>'+
+      '<button class="btn-primary wide" style="margin-top:8px;" onclick="copyShareLink()">'+
+        (state.copySuccess==='fail' ? '복사가 안 돼요 — 위 링크를 길게 눌러 복사해주세요' : state.copySuccess ? '링크 복사됨!' : '공유 링크 복사하기')+
+      '</button>'+
+      '<div class="divider"></div>'+
+      '<button class="btn-secondary wide" onclick="goRespondSelf()">나도 날짜 체크하기</button>'+
+      '<button class="btn-secondary wide" style="margin-top:12px;" onclick="goResultsSelf()">결과 보기</button>'+
+      '<button class="btn-text" onclick="goHome()">처음으로</button>'
+    );
+  }
+
+  function JoinCode(){
+    return (
+      '<div class="stepline">'+(state.joinTarget==='results' ? '결과 확인' : '모임 참여')+'</div>'+
+      '<h2>코드를 입력해주세요</h2>'+
+      '<p class="sub">모임장에게 받은 5자리 코드를 입력해주세요.<br/>링크를 받았다면 링크를 그냥 열어도 돼요.</p>'+
+      '<input id="codeInput" class="text-input code-input" maxlength="5" placeholder="ABCDE" value="'+escapeHtml(state.codeDraft)+'" oninput="state.codeDraft=this.value.toUpperCase()" />'+
+      (state.error ? '<div class="error-box">'+escapeHtml(state.error)+'</div>' : '')+
+      '<button class="btn-primary wide" '+(state.loading?'disabled':'')+' onclick="submitJoinCode()">'+(state.loading?'확인 중...':'다음')+'</button>'+
+      '<button class="btn-text" onclick="goHome()">← 처음으로</button>'
+    );
+  }
+
+  function Respond(){
+    var dateOptions = state.meetup.dates.map(function(d){
+      var sel = state.selectedDates.indexOf(d)!==-1;
+      return '<button class="option-chip '+(sel?'selected':'')+'" onclick="toggleDate(\''+d+'\')">'+formatDate(d)+'</button>';
+    }).join('');
+    var names = state.responses.map(function(r){ return escapeHtml(r.name); });
+    return (
+      '<div class="stepline">STEP 3 · 응답하기</div>'+
+      '<h2>'+escapeHtml(state.meetup.title)+'</h2>'+
+      '<p class="sub">코드 <strong>'+state.code+'</strong></p>'+
+      '<label class="field-label">이름</label>'+
+      '<input id="nameInput" class="text-input" placeholder="이름을 입력해주세요" maxlength="20" value="'+escapeHtml(state.name)+'" oninput="state.name=this.value" />'+
+      '<label class="field-label">가능한 날짜 <span class="optional">(여러 개 선택 가능)</span></label>'+
+      '<div class="chip-row">'+dateOptions+'</div>'+
+      (names.length ? '<div class="who-line">지금까지 <strong>'+names.length+'명</strong> 응답: '+names.join(', ')+'</div>' : '')+
+      (state.error ? '<div class="error-box">'+escapeHtml(state.error)+'</div>' : '')+
+      '<button class="btn-primary wide" '+(state.loading?'disabled':'')+' onclick="submitResponse()">'+(state.loading?'제출 중...':'제출하기')+'</button>'+
+      '<button class="btn-text" onclick="goHome()">← 처음으로</button>'
+    );
+  }
+
+  function Results(){
+    var dateCounts = {};
+    state.meetup.dates.forEach(function(d){ dateCounts[d]=0; });
+    state.responses.forEach(function(r){ (r.dates||[]).forEach(function(d){ if(d in dateCounts) dateCounts[d]++; }); });
+    var total = state.responses.length;
+    var maxDate = Math.max.apply(null, [0].concat(Object.keys(dateCounts).map(function(k){return dateCounts[k];})));
+    var topDates = Object.keys(dateCounts).filter(function(d){ return dateCounts[d]===maxDate && maxDate>0; });
+
+    function row(label, count, isTop){
+      var pct = total ? Math.round(count/total*100) : 0;
+      return (
+        '<div class="bar-row">'+
+          '<div class="bar-label">'+label+(isTop?' <span class="stamp-mini">1위</span>':'')+'</div>'+
+          '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>'+
+          '<div class="bar-count">'+count+'/'+total+'</div>'+
+        '</div>'
+      );
+    }
+
+    var dateRows = Object.keys(dateCounts)
+      .sort(function(a,b){ return dateCounts[b]-dateCounts[a] || (a<b?-1:1); })
+      .map(function(d){ return row(formatDate(d), dateCounts[d], topDates.indexOf(d)!==-1); })
+      .join('');
+
+    var names = state.responses.map(function(r){ return escapeHtml(r.name); });
+
+    return (
+      '<div class="stepline">STEP 4 · 결과</div>'+
+      '<h2>'+escapeHtml(state.meetup.title)+'</h2>'+
+      '<p class="sub">코드 <strong>'+state.code+'</strong> · 응답 '+total+'명 <span style="font-size:12px;">(6초마다 자동 갱신)</span></p>'+
+      '<div class="section-title">날짜별 가능 인원</div>'+
+      '<div class="bar-list">'+(total ? dateRows : '<div class="empty-results">아직 응답이 없어요 — 링크를 공유해보세요!</div>')+'</div>'+
+      (names.length ? '<div class="who-line">응답한 사람: '+names.join(', ')+'</div>' : '')+
+      '<button class="btn-primary wide" onclick="copyShareLink()">'+
+        (state.copySuccess==='fail' ? '복사가 안 돼요 — 주소창의 링크를 공유해주세요' : state.copySuccess ? '링크 복사됨!' : '공유 링크 복사하기')+
+      '</button>'+
+      '<button class="btn-secondary wide" style="margin-top:12px;" onclick="refreshResults(true)">'+(state.loading?'불러오는 중...':'새로고침')+'</button>'+
+      '<button class="btn-text" onclick="goHome()">← 처음으로</button>'
+    );
+  }
+
+  function Loading(){
+    return '<div class="loading-hint">모임 정보를 불러오는 중...</div>';
+  }
+
+  var screens = { home:Home, create:Create, created:Created, joincode:JoinCode, respond:Respond, results:Results, loadingScreen:Loading };
+
+  function render(){
+    var app = document.getElementById('app');
+    app.innerHTML = '<div class="brandbar">🗓️ 모임 결정 도우미 · MVP 1 (날짜만)</div>' + screens[state.screen]();
+  }
+
+  // ---------- boot: 공유 링크(?c=CODE)로 들어온 경우 바로 응답 화면으로 ----------
+  (function boot(){
+    var params = new URLSearchParams(location.search);
+    var c = (params.get('c')||'').trim().toUpperCase();
+    if(c){
+      state.screen = 'loadingScreen';
+      render();
+      trackVisitOnce(c);
+      loadMeetup(c, 'respond').then(function(ok){
+        if(!ok){ state.screen='home'; render(); }
+      });
+    }else{
+      render();
+    }
+  })();
+</script>
+</body>
+</html>

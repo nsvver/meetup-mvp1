@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KPI 대시보드 — 모임 날짜 결정 도우미</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+<style>
+  :root{
+    --bg:#F3F5FB; --surface:#FFFFFF; --ink:#161221; --ink-soft:#65607A;
+    --accent:#5B4FE9; --accent-soft:#EDEBFF; --coral:#FF6B57; --coral-soft:#FFE7E2;
+    --border:#E4E1F5; --radius:18px; --ok:#1E7B3C; --ok-soft:#E6F6EC;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;color:var(--ink);}
+  .shell{min-height:100vh;padding:28px 18px 60px;}
+  .container{max-width:640px;margin:0 auto;}
+  .brandbar{font-size:13px;font-weight:800;color:var(--ink-soft);margin-bottom:22px;}
+  h1{font-size:28px;font-weight:800;letter-spacing:-0.02em;margin:0 0 6px;}
+  .sub{font-size:14px;color:var(--ink-soft);margin:0 0 24px;line-height:1.5;}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:26px;}
+  .tile{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;}
+  .tile .label{font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;}
+  .tile .value{font-size:26px;font-weight:800;letter-spacing:-0.02em;}
+  .tile.highlight{border-color:var(--accent);background:var(--accent-soft);}
+  .tile.highlight .value{color:var(--accent);}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);overflow:hidden;font-size:13px;}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);}
+  th{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);background:var(--bg);}
+  tr:last-child td{border-bottom:none;}
+  td.num{text-align:right;font-weight:700;}
+  .rate-ok{color:var(--ok);font-weight:800;}
+  .rate-low{color:#B4331F;font-weight:800;}
+  .empty{padding:30px;text-align:center;color:var(--ink-soft);font-size:14px;}
+  .note{font-size:12px;color:var(--ink-soft);margin-top:16px;line-height:1.6;}
+  .error-box{background:var(--coral-soft);color:#B4331F;font-size:13px;padding:12px 14px;border-radius:10px;font-weight:600;}
+  .goal-badge{display:inline-block;font-size:11px;font-weight:700;background:var(--ok-soft);color:var(--ok);border-radius:999px;padding:2px 8px;margin-left:6px;}
+</style>
+</head>
+<body>
+<div class="shell"><div class="container">
+  <div class="brandbar">🗓️ 모임 결정 도우미 · 팀 전용 KPI 대시보드</div>
+  <h1>가설 검증 현황</h1>
+  <p class="sub">가설: "한 화면에서 날짜를 체크하게 하면 단톡방보다 쉽게 정할 것이다"<br/>
+  핵심 KPI: <strong>응답 완료율(응답자 ÷ 링크 방문자) 60% 이상</strong></p>
+  <div id="content"><div class="empty">불러오는 중...</div></div>
+  <p class="note">방문자 수는 공유 링크를 연 브라우저 기준(중복 제외)이에요. 이 페이지 주소는 팀원끼리만 공유하세요.
+  응답 완료율이 <strong>60% 이상</strong>이면 초록색으로 표시돼요.</p>
+</div></div>
+<script>
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function fmtDate(ts){ if(!ts) return '-'; var d=new Date(ts); return (d.getMonth()+1)+'/'+d.getDate(); }
+  function rateCell(r){
+    if(r===null || r===undefined) return '<td class="num">-</td>';
+    var cls = r>=60 ? 'rate-ok' : 'rate-low';
+    return '<td class="num '+cls+'">'+r+'%</td>';
+  }
+  (async function(){
+    var el = document.getElementById('content');
+    try{
+      var key = new URLSearchParams(location.search).get('key');
+      var res = await fetch('/api/stats'+(key?('?key='+encodeURIComponent(key)):''));
+      var data = await res.json();
+      if(!res.ok) throw new Error(data.error||'불러오기 실패');
+      var s = data.summary;
+      var goal = s.overallCompletionRate!==null && s.overallCompletionRate>=60;
+      var tiles =
+        '<div class="tiles">'+
+          '<div class="tile"><div class="label">생성된 모임</div><div class="value">'+s.meetups+'</div></div>'+
+          '<div class="tile"><div class="label">링크 방문</div><div class="value">'+s.totalVisits+'</div></div>'+
+          '<div class="tile"><div class="label">응답 완료</div><div class="value">'+s.totalResponses+'</div></div>'+
+          '<div class="tile highlight"><div class="label">전체 응답 완료율</div><div class="value">'+
+            (s.overallCompletionRate===null?'-':s.overallCompletionRate+'%')+
+            (goal?'<span class="goal-badge">목표 달성</span>':'')+
+          '</div></div>'+
+        '</div>';
+      var rows = data.rows.map(function(r){
+        return '<tr>'+
+          '<td><strong>'+esc(r.title)+'</strong><br/><span style="color:var(--ink-soft);font-size:11px;">'+r.code+' · '+fmtDate(r.createdAt)+' 생성</span></td>'+
+          '<td class="num">'+r.visits+'</td>'+
+          '<td class="num">'+r.responses+'</td>'+
+          rateCell(r.completionRate)+
+        '</tr>';
+      }).join('');
+      var table = data.rows.length ?
+        '<table><thead><tr><th>모임</th><th style="text-align:right;">방문</th><th style="text-align:right;">응답</th><th style="text-align:right;">완료율</th></tr></thead><tbody>'+rows+'</tbody></table>'
+        : '<div class="empty">아직 생성된 모임이 없어요.</div>';
+      el.innerHTML = tiles + table;
+    }catch(e){
+      el.innerHTML = '<div class="error-box">'+esc(e.message)+'</div>';
+    }
+  })();
+</script>
+</body>
+</html>
